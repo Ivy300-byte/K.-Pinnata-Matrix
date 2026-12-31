@@ -42,6 +42,28 @@ def build_substantiated_equations():
         / (v["H_i"] * v["malate_i"] * v["Cl_i"])
     )
 
+    # Page 6 (add-on): Ion-electrochemical gradient
+    N = CoordSys3D('N')
+
+    # (SymPy is case-sensitive, so lowercase 'z' and uppercase 'Z' stay separate)
+    D, z, e, k_B, T = sp.symbols('D z e k_B T', positive=True)
+    c = sp.Function('c')(N.x, N.y, N.z)
+
+    x_vec = (sp.Function('x_1')(N.x, N.y, N.z) * N.i +
+             sp.Function('x_2')(N.x, N.y, N.z) * N.j +
+             sp.Function('x_3')(N.x, N.y, N.z) * N.k)
+
+    y_vec = (sp.Function('y_1')(N.x, N.y, N.z) * N.i +
+             sp.Function('y_2')(N.x, N.y, N.z) * N.j +
+             sp.Function('y_3')(N.x, N.y, N.z) * N.k)
+
+    Z_vec = (sp.Function('Z_1')(N.x, N.y, N.z) * N.i +
+             sp.Function('Z_2')(N.x, N.y, N.z) * N.j +
+             sp.Function('Z_3')(N.x, N.y, N.z) * N.k)
+
+    ion_electrochemical_gradient = D * x_vec - c * y_vec + (D * z * e / (k_B * T)) * Z_vec
+    expr = divergence(ion_electrochemical_gradient)
+
     # C/N Signaling (Updated)
     sigma_Nmax = (v["Vmax_cn"] * v["S_prev"] / (v["Km_cn"] + v["S_prev"])) * v["RB_prev"]
     f_c = (1 - v["f0_z"]) * (v["M"] / (v["alpha_1"] * v["M_max"] + v["M"]))
@@ -81,6 +103,7 @@ def build_substantiated_equations():
         "stomata": stomata,
         "photoresp": photoresp,
         "ion_balance": ion_balance,
+        "ion_electrochemical_gradient": ion_electrochemical_gradient
         "sigma_Nmax": sigma_Nmax,
         "f_c": f_c,
         "cn_ratio": cn_ratio,
